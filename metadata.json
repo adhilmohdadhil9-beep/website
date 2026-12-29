@@ -1,0 +1,6 @@
+{
+  "name": "FOUR PR Media",
+  "description": "FOUR PR Media is a digital experience, brand strategy, PR, and creative technology company turning ideas into high-impact digital experiences.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

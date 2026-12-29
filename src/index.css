@@ -1,0 +1,223 @@
+@import "tailwindcss";
+
+@theme {
+  --color-emerald-brand: #05C18B;
+  --color-pure-black: #000000;
+  --color-obsidian: #080B0A;
+  --color-emerald-deep: #063D2E;
+  --color-emerald-light: #A6F5D9;
+  --font-display: "Sora", system-ui, sans-serif;
+  --font-sans: "Manrope", system-ui, sans-serif;
+}
+
+@layer base {
+  html {
+    background-color: #000000;
+    color: #ffffff;
+    font-family: "Manrope", system-ui, sans-serif;
+    scroll-behavior: smooth;
+    scroll-padding-top: 84px;
+  }
+
+  body {
+    overflow-x: hidden;
+    background-color: #000000;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: "Sora", system-ui, sans-serif;
+  }
+
+  ::selection {
+    background-color: rgba(5, 193, 139, 0.28);
+    color: #A6F5D9;
+  }
+}
+
+/* Signature emerald & black surface gradients */
+.bg-hero-radial {
+  background-image:
+    radial-gradient(ellipse 60% 50% at 72% 44%, rgba(5, 193, 139, 0.20) 0%, rgba(6, 61, 46, 0.14) 36%, rgba(0, 0, 0, 0) 72%),
+    radial-gradient(ellipse 45% 40% at 15% 85%, rgba(6, 61, 46, 0.24) 0%, rgba(0, 0, 0, 0) 68%);
+}
+
+.bg-emerald-grid {
+  background-image:
+    linear-gradient(to right, rgba(5, 193, 139, 0.065) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(5, 193, 139, 0.065) 1px, transparent 1px);
+  background-size: 64px 64px;
+}
+
+.bg-emerald-mesh {
+  background-image:
+    radial-gradient(circle at 20% 20%, rgba(5, 193, 139, 0.12) 0%, transparent 45%),
+    radial-gradient(circle at 80% 80%, rgba(6, 61, 46, 0.28) 0%, transparent 50%),
+    linear-gradient(160deg, #080B0A 0%, #030706 55%, #000000 100%);
+}
+
+.bg-emerald-linear-deep {
+  background-image: linear-gradient(135deg, #063D2E 0%, #031A14 45%, #000000 100%);
+}
+
+.text-emerald-gradient {
+  background: linear-gradient(100deg, #05C18B 0%, #A6F5D9 62%, #05C18B 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Subtle gradient glowing card border */
+.emerald-border-card {
+  position: relative;
+  background: linear-gradient(165deg, rgba(13, 21, 18, 0.92) 0%, rgba(8, 11, 10, 0.96) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  transition:
+    border-color 220ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 260ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 260ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.emerald-border-card::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(135deg, rgba(5, 193, 139, 0.55), rgba(6, 61, 46, 0.15) 45%, rgba(166, 245, 217, 0.35));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 240ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.emerald-border-card:hover {
+  border-color: rgba(5, 193, 139, 0.35);
+  box-shadow: 0 20px 50px -24px rgba(5, 193, 139, 0.32);
+  transform: translateY(-4px);
+}
+
+.emerald-border-card:hover::before {
+  opacity: 1;
+}
+
+/* Primary emerald button sheen */
+.btn-emerald-primary {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, #05C18B 0%, #049E72 100%);
+  color: #000000;
+  transition:
+    transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 220ms cubic-bezier(0.16, 1, 0.3, 1),
+    background 220ms ease;
+}
+
+.btn-emerald-primary:hover {
+  background: linear-gradient(135deg, #17D9A1 0%, #05C18B 100%);
+  box-shadow: 0 12px 32px -8px rgba(5, 193, 139, 0.55);
+  transform: translateY(-1px);
+}
+
+.btn-emerald-primary:active {
+  transform: translateY(0);
+}
+
+@keyframes floatSlow {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(0, -14px, 0) rotate(6deg);
+  }
+}
+
+@keyframes floatReverse {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(0, 12px, 0) rotate(-5deg);
+  }
+}
+
+@keyframes ambientDrift {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.72;
+  }
+  50% {
+    transform: translate3d(-24px, 18px, 0) scale(1.08);
+    opacity: 1;
+  }
+}
+
+@keyframes modalEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 16px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.animate-float-slow {
+  animation: floatSlow 7.5s ease-in-out infinite;
+}
+
+.animate-float-reverse {
+  animation: floatReverse 9s ease-in-out infinite;
+}
+
+.animate-ambient-drift {
+  animation: ambientDrift 12s ease-in-out infinite;
+}
+
+.animate-modal-enter {
+  animation: modalEnter 260ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Balanced headline wrapping */
+.text-balance {
+  text-wrap: balance;
+}
+
+/* Accessible focus outlines */
+:focus-visible {
+  outline: 2px solid #05C18B;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-float-slow,
+  .animate-float-reverse,
+  .animate-ambient-drift,
+  .animate-modal-enter {
+    animation: none !important;
+  }
+  .emerald-border-card,
+  .btn-emerald-primary {
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Subtle custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #000000;
+}
+::-webkit-scrollbar-thumb {
+  background: #17352c;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #05C18B;
+}

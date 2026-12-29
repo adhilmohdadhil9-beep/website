@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { CheckCircle2, Mail, MapPin, Phone, Send } from 'lucide-react';
 import type { ServiceItem } from '../data/siteData';
 import type { InquiryRecord, SiteConfig } from '../types/siteConfig';
+import { sanitizeHref } from '../utils/adminLogic';
 import {
   generateInquiryReference,
   validateContactForm,
@@ -11,10 +12,15 @@ import {
 import { ScrollReveal } from './ScrollReveal';
 import { DribbbleIcon, InstagramIcon, LinkedInIcon, XSocialIcon } from './SocialIcons';
 
+export interface ServicePreselectRequest {
+  service: string;
+  token: number;
+}
+
 interface ContactSectionProps {
   data: SiteConfig['contactSection'];
   services: ServiceItem[];
-  preselectedService?: string;
+  preselectRequest?: ServicePreselectRequest | null;
   onInquirySubmitted: (record: InquiryRecord) => void;
 }
 
@@ -36,7 +42,7 @@ const INITIAL_VALUES: ContactFormValues = {
 export function ContactSection({
   data,
   services,
-  preselectedService = '',
+  preselectRequest = null,
   onInquirySubmitted,
 }: ContactSectionProps) {
   const [values, setValues] = useState<ContactFormValues>(INITIAL_VALUES);
@@ -44,12 +50,24 @@ export function ContactSection({
   const [submitted, setSubmitted] = useState<SubmittedReceipt | null>(null);
 
   useEffect(() => {
-    if (preselectedService) {
-      setValues((prev) => ({ ...prev, service: preselectedService }));
+    if (preselectRequest?.service) {
+      setValues((prev) => ({ ...prev, service: preselectRequest.service }));
       setErrors((prev) => ({ ...prev, service: undefined }));
       setSubmitted(null);
     }
-  }, [preselectedService]);
+  }, [preselectRequest]);
+
+  // Clear selected service if it was renamed or deleted in Admin
+  useEffect(() => {
+    setValues((prev) => {
+      if (!prev.service) return prev;
+      if (services.length === 0) {
+        return prev.service === 'General Inquiry' ? prev : { ...prev, service: '' };
+      }
+      const stillExists = services.some((s) => s.title === prev.service);
+      return stillExists ? prev : { ...prev, service: '' };
+    });
+  }, [services]);
 
   const handleFieldChange = (field: keyof ContactFormValues, value: string) => {
     setValues((prev) => ({ ...prev, [field]: value }));
@@ -60,7 +78,8 @@ export function ContactSection({
 
   const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const result = validateContactForm(values);
+    const requireService = services.length > 0;
+    const result = validateContactForm(values, { requireService });
     if (!result.isValid) {
       setErrors(result.errors);
       return;
@@ -180,18 +199,22 @@ export function ContactSection({
                   { label: 'Dribbble', href: data.socials.dribbble, Icon: DribbbleIcon },
                 ]
                   .filter((s) => s.href.trim())
-                  .map(({ label, href, Icon }) => (
-                    <a
-                      key={label}
-                      href={href}
-                      target="_blank"
-                      rel="noreferrer"
-                      aria-label={label}
-                      className="inline-flex h-10 w-10 items-center justify-center rounded-sm border border-white/15 bg-obsidian text-white/75 transition-all duration-200 hover:border-emerald-brand hover:bg-emerald-deep/40 hover:text-emerald-brand"
-                    >
-                      <Icon className="h-4 w-4" />
-                    </a>
-                  ))}
+                  .map(({ label, href, Icon }) => {
+                    const safeHref = sanitizeHref(href, '#contact');
+                    const isExternal = /^https?:\/\//i.test(safeHref);
+                    return (
+                      <a
+                        key={label}
+                        href={safeHref}
+                        target={isExternal ? '_blank' : undefined}
+                        rel={isExternal ? 'noreferrer' : undefined}
+                        aria-label={label}
+                        className="inline-flex h-10 w-10 items-center justify-center rounded-sm border border-white/15 bg-obsidian text-white/75 transition-all duration-200 hover:border-emerald-brand hover:bg-emerald-deep/40 hover:text-emerald-brand"
+                      >
+                        <Icon className="h-4 w-4" />
+                      </a>
+                    );
+                  })}
               </div>
             </div>
           </ScrollReveal>
@@ -212,7 +235,9 @@ export function ContactSection({
                   </h3>
                   <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-white/72">
                     We have logged your inquiry for{' '}
-                    <span className="font-semibold text-emerald-light">{submitted.service}</span>{' '}
+                    <span className="font-semibold text-emerald-light">
+                      {submitted.service || 'General Inquiry'}
+                    </span>{' '}
                     and will follow up at{' '}
                     <span className="font-medium text-white">{submitted.email}</span> within one business day.
                   </p>
@@ -309,7 +334,8 @@ export function ContactSection({
 
                     <div>
                       <label htmlFor="contact-service" className="mb-2 block text-xs font-medium text-white/80">
-                        {data.formServiceLabel} <span className="text-emerald-brand">*</span>
+                        {data.formServiceLabel}{' '}
+                        {services.length > 0 && <span className="text-emerald-brand">*</span>}
                       </label>
                       <select
                         id="contact-service"
@@ -322,14 +348,22 @@ export function ContactSection({
                           errors.service ? 'border-rose-400/80' : 'border-white/15'
                         }`}
                       >
-                        <option value="" className="bg-obsidian text-white/60">
-                          {data.formServicePlaceholder}
-                        </option>
-                        {services.map((service) => (
-                          <option key={service.id} value={service.title} className="bg-obsidian text-white">
-                            {service.title}
+                        {services.length === 0 ? (
+                          <option value="General Inquiry" className="bg-obsidian text-white">
+                            General Inquiry
                           </option>
-                        ))}
+                        ) : (
+                          <>
+                            <option value="" className="bg-obsidian text-white/60">
+                              {data.formServicePlaceholder}
+                            </option>
+                            {services.map((service) => (
+                              <option key={service.id} value={service.title} className="bg-obsidian text-white">
+                                {service.title}
+                              </option>
+                            ))}
+                          </>
+                        )}
                       </select>
                       {errors.service && (
                         <p id="contact-service-error" className="mt-1.5 text-xs text-rose-300">

@@ -70,3 +70,25 @@ test('generateInquiryReference returns deterministic 4PR reference format', () =
   assert.equal(generateInquiryReference(123456789), '4PR-56789');
   assert.match(generateInquiryReference(42), /^4PR-\d{5}$/);
 });
+
+test('validateContactForm allows empty service when requireService is false', () => {
+  const result = validateContactForm(
+    {
+      name: 'Jordan Lee',
+      email: 'jordan@acme.io',
+      phone: '',
+      service: '',
+      message: 'We would love to discuss a custom engagement.',
+    },
+    { requireService: false }
+  );
+  assert.equal(result.isValid, true);
+  assert.equal(result.errors.service, undefined);
+});
+
+test('easeOutCubic and formatCounterValue guard against NaN and Infinity', () => {
+  assert.equal(easeOutCubic(Number.NaN), 0);
+  assert.equal(easeOutCubic(Number.POSITIVE_INFINITY), 0);
+  assert.equal(formatCounterValue(Number.NaN, 1, '+'), '0+');
+  assert.equal(formatCounterValue(100, Number.NaN, '+'), '0+');
+});

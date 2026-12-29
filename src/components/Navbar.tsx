@@ -35,7 +35,10 @@ export function Navbar({
 
   useEffect(() => {
     const sectionIds = navPages.map((p) => p.id);
-    if (sectionIds.length === 0) return;
+    if (sectionIds.length === 0) {
+      setActiveId('');
+      return;
+    }
 
     const updateActive = () => {
       const marker = window.scrollY + window.innerHeight * 0.32;

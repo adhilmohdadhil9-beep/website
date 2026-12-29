@@ -1,5 +1,6 @@
 import { ArrowUpRight } from 'lucide-react';
 import type { CustomPageData } from '../types/siteConfig';
+import { sanitizeHref } from '../utils/adminLogic';
 import { ScrollReveal } from './ScrollReveal';
 
 interface CustomPageSectionProps {
@@ -41,7 +42,7 @@ export function CustomPageSection({ page, alternateSurface = false }: CustomPage
           {page.ctaLabel.trim() && (
             <div className="mt-10">
               <a
-                href={page.ctaHref || '#contact'}
+                href={sanitizeHref(page.ctaHref, '#contact')}
                 className="btn-emerald-primary inline-flex min-h-[50px] items-center justify-center gap-2 whitespace-nowrap rounded-sm px-7 py-3 text-sm font-semibold"
               >
                 {page.ctaLabel}

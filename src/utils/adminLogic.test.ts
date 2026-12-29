@@ -9,6 +9,7 @@ import {
   normalizeImportedConfig,
   registerMultiClick,
   restorePageInConfig,
+  sanitizeHref,
   slugifyPageId,
 } from './adminLogic';
 
@@ -88,4 +89,53 @@ test('normalizeImportedConfig validates structure and rejects invalid data', () 
   modified.hero.headlineHighlight2 = 'PURE IMPACT';
   const normalized = normalizeImportedConfig(modified, fallback);
   assert.equal(normalized?.hero.headlineHighlight2, 'PURE IMPACT');
+});
+
+test('sanitizeHref allows safe URLs and blocks javascript/data schemes', () => {
+  assert.equal(sanitizeHref('https://example.com', '#fallback'), 'https://example.com');
+  assert.equal(sanitizeHref('mailto:hello@fourpr.media', '#fallback'), 'mailto:hello@fourpr.media');
+  assert.equal(sanitizeHref('tel:+14155550192', '#fallback'), 'tel:+14155550192');
+  assert.equal(sanitizeHref('#contact', '#fallback'), '#contact');
+  assert.equal(sanitizeHref('/about', '#fallback'), '/about');
+  assert.equal(sanitizeHref('javascript:alert(1)', '#fallback'), '#fallback');
+  assert.equal(sanitizeHref('data:text/html,<script>alert(1)</script>', '#fallback'), '#fallback');
+  assert.equal(sanitizeHref('   ', '#fallback'), '#fallback');
+});
+
+test('normalizeImportedConfig rejects non-object sections and falls back on malformed nested fields', () => {
+  const fallback = cloneDefaultSiteConfig();
+  const badBrand = { ...cloneDefaultSiteConfig(), brand: 'not-an-object' };
+  assert.equal(normalizeImportedConfig(badBrand, fallback), null);
+
+  const broken = {
+    version: 1,
+    brand: {},
+    pages: [
+      null,
+      { id: '', kind: 'builtin' },
+      { id: 'home', kind: 'builtin', title: 'Home', navLabel: 'Home', showInNav: true, deleted: false, builtinKey: 'home' },
+    ],
+    hero: { stats: 'oops' },
+    about: { stats: null, artworkPillars: 123 },
+    servicesSection: { items: 'bad' },
+    portfolioSection: { items: {} },
+    whyUsSection: { stats: null, pillars: false },
+    teamSection: { members: 'none' },
+    testimonialsSection: { items: 42 },
+    contactSection: { socials: 'bad' },
+  };
+  const normalized = normalizeImportedConfig(broken, fallback);
+  assert.ok(normalized);
+  assert.equal(normalized.brand.name, fallback.brand.name);
+  assert.equal(normalized.pages.length, 1);
+  assert.equal(normalized.hero.stats.length, fallback.hero.stats.length);
+  assert.equal(normalized.about.stats.length, fallback.about.stats.length);
+  assert.equal(normalized.about.artworkPillars.length, fallback.about.artworkPillars.length);
+  assert.equal(normalized.servicesSection.items.length, fallback.servicesSection.items.length);
+  assert.equal(normalized.portfolioSection.items.length, fallback.portfolioSection.items.length);
+  assert.equal(normalized.whyUsSection.stats.length, fallback.whyUsSection.stats.length);
+  assert.equal(normalized.whyUsSection.pillars.length, fallback.whyUsSection.pillars.length);
+  assert.equal(normalized.teamSection.members.length, fallback.teamSection.members.length);
+  assert.equal(normalized.testimonialsSection.items.length, fallback.testimonialsSection.items.length);
+  assert.equal(normalized.contactSection.socials.linkedin, fallback.contactSection.socials.linkedin);
 });

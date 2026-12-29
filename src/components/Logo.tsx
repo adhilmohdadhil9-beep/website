@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 const LOGO_SRC = '/assets/aistudio/4pr_for_web_846496d9.png';
 
@@ -38,6 +38,10 @@ export function Logo({ className = '', size = 'md', logoUrl, name = 'FOUR PR Med
   const [failed, setFailed] = useState(false);
   const src = (logoUrl && logoUrl.trim()) || LOGO_SRC;
   const isDefaultLogo = src === LOGO_SRC;
+
+  useEffect(() => {
+    setFailed(false);
+  }, [src]);
 
   const heightClasses = {
     sm: 'h-8',

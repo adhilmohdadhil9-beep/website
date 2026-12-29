@@ -1,5 +1,6 @@
 import type { ServiceItem } from '../data/siteData';
 import type { PageEntry, SiteConfig } from '../types/siteConfig';
+import { sanitizeHref } from '../utils/adminLogic';
 import { Logo } from './Logo';
 import { DribbbleIcon, InstagramIcon, LinkedInIcon, XSocialIcon } from './SocialIcons';
 
@@ -8,7 +9,9 @@ interface FooterProps {
   contact: SiteConfig['contactSection'];
   services: ServiceItem[];
   navPages: PageEntry[];
+  hasContactPage: boolean;
   onSelectServiceForContact: (serviceTitle: string) => void;
+  onOpenServiceDetail: (service: ServiceItem) => void;
   onLogoClick: () => void;
 }
 
@@ -17,7 +20,9 @@ export function Footer({
   contact,
   services,
   navPages,
+  hasContactPage,
   onSelectServiceForContact,
+  onOpenServiceDetail,
   onLogoClick,
 }: FooterProps) {
   return (
@@ -34,6 +39,7 @@ export function Footer({
               type="button"
               onClick={onLogoClick}
               aria-label={`${brand.name} Home`}
+              data-testid="footer-logo-trigger"
               className="inline-flex cursor-pointer"
             >
               <Logo size="md" logoUrl={brand.logoUrl} name={brand.name} />
@@ -52,7 +58,7 @@ export function Footer({
                 .map(({ label, href, Icon }) => (
                   <a
                     key={label}
-                    href={href}
+                    href={sanitizeHref(href, '#top')}
                     target="_blank"
                     rel="noreferrer"
                     aria-label={label}
@@ -89,13 +95,23 @@ export function Footer({
             <ul className="mt-5 space-y-3">
               {services.map((service) => (
                 <li key={service.id}>
-                  <a
-                    href="#contact"
-                    onClick={() => onSelectServiceForContact(service.title)}
-                    className="text-sm text-white/65 transition-colors hover:text-emerald-brand"
-                  >
-                    {service.title}
-                  </a>
+                  {hasContactPage ? (
+                    <a
+                      href="#contact"
+                      onClick={() => onSelectServiceForContact(service.title)}
+                      className="text-sm text-white/65 transition-colors hover:text-emerald-brand"
+                    >
+                      {service.title}
+                    </a>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => onOpenServiceDetail(service)}
+                      className="text-left text-sm text-white/65 transition-colors hover:text-emerald-brand"
+                    >
+                      {service.title}
+                    </button>
+                  )}
                 </li>
               ))}
             </ul>

@@ -1,4 +1,5 @@
 import type { SiteConfig } from '../types/siteConfig';
+import { sanitizeHref } from '../utils/adminLogic';
 import { ScrollReveal } from './ScrollReveal';
 import { DribbbleIcon, InstagramIcon, LinkedInIcon, XSocialIcon } from './SocialIcons';
 
@@ -82,7 +83,7 @@ export function TeamSection({ data }: TeamSectionProps) {
                   <div className="absolute inset-x-0 bottom-0 z-20 flex items-center justify-end gap-2 bg-gradient-to-t from-pure-black/90 via-pure-black/50 to-transparent px-4 py-3">
                     {member.socials.linkedin && (
                       <a
-                        href={member.socials.linkedin}
+                        href={sanitizeHref(member.socials.linkedin, '#team')}
                         target="_blank"
                         rel="noreferrer"
                         aria-label={`${member.name} on LinkedIn`}
@@ -93,7 +94,7 @@ export function TeamSection({ data }: TeamSectionProps) {
                     )}
                     {member.socials.x && (
                       <a
-                        href={member.socials.x}
+                        href={sanitizeHref(member.socials.x, '#team')}
                         target="_blank"
                         rel="noreferrer"
                         aria-label={`${member.name} on X`}
@@ -104,7 +105,7 @@ export function TeamSection({ data }: TeamSectionProps) {
                     )}
                     {member.socials.instagram && (
                       <a
-                        href={member.socials.instagram}
+                        href={sanitizeHref(member.socials.instagram, '#team')}
                         target="_blank"
                         rel="noreferrer"
                         aria-label={`${member.name} on Instagram`}
@@ -115,7 +116,7 @@ export function TeamSection({ data }: TeamSectionProps) {
                     )}
                     {member.socials.dribbble && (
                       <a
-                        href={member.socials.dribbble}
+                        href={sanitizeHref(member.socials.dribbble, '#team')}
                         target="_blank"
                         rel="noreferrer"
                         aria-label={`${member.name} on Dribbble`}

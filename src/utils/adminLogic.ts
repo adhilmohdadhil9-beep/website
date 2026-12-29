@@ -157,6 +157,25 @@ export function addCustomPageToConfig(
   };
 }
 
+const SAFE_HREF_PROTOCOLS = new Set(['http:', 'https:', 'mailto:', 'tel:']);
+
+export function sanitizeHref(raw: string | undefined, fallback = '#top'): string {
+  const value = (raw ?? '').trim();
+  if (!value) return fallback;
+  if (value.startsWith('#') || value.startsWith('/')) {
+    return value;
+  }
+  try {
+    const parsed = new URL(value);
+    if (SAFE_HREF_PROTOCOLS.has(parsed.protocol)) {
+      return value;
+    }
+    return fallback;
+  } catch {
+    return fallback;
+  }
+}
+
 export function normalizeImportedConfig(
   raw: unknown,
   fallback: SiteConfig
@@ -167,35 +186,107 @@ export function normalizeImportedConfig(
   const candidate = raw as Partial<SiteConfig>;
   if (
     !candidate.brand ||
+    typeof candidate.brand !== 'object' ||
     !Array.isArray(candidate.pages) ||
     !candidate.hero ||
+    typeof candidate.hero !== 'object' ||
     !candidate.about ||
+    typeof candidate.about !== 'object' ||
     !candidate.servicesSection ||
+    typeof candidate.servicesSection !== 'object' ||
     !candidate.portfolioSection ||
+    typeof candidate.portfolioSection !== 'object' ||
     !candidate.whyUsSection ||
+    typeof candidate.whyUsSection !== 'object' ||
     !candidate.teamSection ||
+    typeof candidate.teamSection !== 'object' ||
     !candidate.testimonialsSection ||
-    !candidate.contactSection
+    typeof candidate.testimonialsSection !== 'object' ||
+    !candidate.contactSection ||
+    typeof candidate.contactSection !== 'object'
   ) {
     return null;
   }
+
+  const validPages = candidate.pages.filter(
+    (p): p is PageEntry =>
+      Boolean(p) &&
+      typeof p === 'object' &&
+      typeof p.id === 'string' &&
+      (p.kind === 'builtin' || p.kind === 'custom') &&
+      typeof p.title === 'string' &&
+      typeof p.navLabel === 'string'
+  );
+
+  const pillars =
+    Array.isArray(candidate.about.artworkPillars) && candidate.about.artworkPillars.length === 4
+      ? (candidate.about.artworkPillars as [string, string, string, string])
+      : fallback.about.artworkPillars;
+
   return {
     ...fallback,
     ...candidate,
+    pages: validPages.length > 0 || candidate.pages.length === 0 ? validPages : fallback.pages,
     brand: { ...fallback.brand, ...candidate.brand },
-    hero: { ...fallback.hero, ...candidate.hero },
-    about: { ...fallback.about, ...candidate.about },
-    servicesSection: { ...fallback.servicesSection, ...candidate.servicesSection },
-    portfolioSection: { ...fallback.portfolioSection, ...candidate.portfolioSection },
-    whyUsSection: { ...fallback.whyUsSection, ...candidate.whyUsSection },
-    teamSection: { ...fallback.teamSection, ...candidate.teamSection },
-    testimonialsSection: { ...fallback.testimonialsSection, ...candidate.testimonialsSection },
+    hero: {
+      ...fallback.hero,
+      ...candidate.hero,
+      stats: Array.isArray(candidate.hero.stats) ? candidate.hero.stats : fallback.hero.stats,
+    },
+    about: {
+      ...fallback.about,
+      ...candidate.about,
+      artworkPillars: pillars,
+      stats: Array.isArray(candidate.about.stats) ? candidate.about.stats : fallback.about.stats,
+    },
+    servicesSection: {
+      ...fallback.servicesSection,
+      ...candidate.servicesSection,
+      items: Array.isArray(candidate.servicesSection.items)
+        ? candidate.servicesSection.items
+        : fallback.servicesSection.items,
+    },
+    portfolioSection: {
+      ...fallback.portfolioSection,
+      ...candidate.portfolioSection,
+      items: Array.isArray(candidate.portfolioSection.items)
+        ? candidate.portfolioSection.items
+        : fallback.portfolioSection.items,
+    },
+    whyUsSection: {
+      ...fallback.whyUsSection,
+      ...candidate.whyUsSection,
+      stats: Array.isArray(candidate.whyUsSection.stats)
+        ? candidate.whyUsSection.stats
+        : fallback.whyUsSection.stats,
+      pillars: Array.isArray(candidate.whyUsSection.pillars)
+        ? candidate.whyUsSection.pillars
+        : fallback.whyUsSection.pillars,
+    },
+    teamSection: {
+      ...fallback.teamSection,
+      ...candidate.teamSection,
+      members: Array.isArray(candidate.teamSection.members)
+        ? candidate.teamSection.members
+        : fallback.teamSection.members,
+    },
+    testimonialsSection: {
+      ...fallback.testimonialsSection,
+      ...candidate.testimonialsSection,
+      items: Array.isArray(candidate.testimonialsSection.items)
+        ? candidate.testimonialsSection.items
+        : fallback.testimonialsSection.items,
+    },
     contactSection: {
       ...fallback.contactSection,
       ...candidate.contactSection,
       socials: {
         ...fallback.contactSection.socials,
-        ...(candidate.contactSection.socials ?? {}),
+        ...(candidate.contactSection.socials &&
+        typeof candidate.contactSection.socials === 'object' &&
+        !Array.isArray(candidate.contactSection.socials)
+          ? candidate.contactSection.socials
+          : {}),
       },
     },
   };

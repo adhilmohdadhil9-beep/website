@@ -1,8 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, CheckCircle2 } from 'lucide-react';
 import { AboutSection } from './components/AboutSection';
-import { AdminPage } from './components/AdminPage';
-import { ContactSection } from './components/ContactSection';
+import { ContactSection, type ServicePreselectRequest } from './components/ContactSection';
+
+const AdminPage = lazy(() =>
+  import('./components/AdminPage').then((mod) => ({ default: mod.AdminPage }))
+);
 import { CustomPageSection } from './components/CustomPageSection';
 import { DetailModal } from './components/DetailModal';
 import { Footer } from './components/Footer';
@@ -48,9 +51,19 @@ export default function App() {
   const clickTimestampsRef = useRef<number[]>([]);
   const hintTimerRef = useRef<number | null>(null);
 
-  const [selectedService, setSelectedService] = useState<ServiceItem | null>(null);
-  const [selectedProject, setSelectedProject] = useState<ProjectItem | null>(null);
-  const [preselectedContactService, setPreselectedContactService] = useState('');
+  const [selectedServiceId, setSelectedServiceId] = useState<string | null>(null);
+  const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
+  const [preselectRequest, setPreselectRequest] = useState<ServicePreselectRequest | null>(null);
+  const preselectTokenRef = useRef(0);
+
+  const selectedService: ServiceItem | null =
+    selectedServiceId !== null
+      ? config.servicesSection.items.find((s) => s.id === selectedServiceId) ?? null
+      : null;
+  const selectedProject: ProjectItem | null =
+    selectedProjectId !== null
+      ? config.portfolioSection.items.find((p) => p.id === selectedProjectId) ?? null
+      : null;
 
   // Persist site config automatically on every edit
   useEffect(() => {
@@ -62,12 +75,19 @@ export default function App() {
     saveInquiries(getSafeStorage(), inquiries);
   }, [inquiries]);
 
-  // Support #admin hash navigation directly
+  // Clean up click-hint timer on unmount
+  useEffect(() => {
+    return () => {
+      if (hintTimerRef.current !== null) {
+        window.clearTimeout(hintTimerRef.current);
+      }
+    };
+  }, []);
+
+  // Support #admin hash navigation and browser Back/Forward cleanly
   useEffect(() => {
     const onHashChange = () => {
-      if (window.location.hash === '#admin') {
-        setAdminOpen(true);
-      }
+      setAdminOpen(window.location.hash === '#admin');
     };
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
@@ -77,7 +97,7 @@ export default function App() {
     setAdminOpen(true);
     setClickHint(null);
     if (window.location.hash !== '#admin') {
-      window.history.replaceState(null, '', '#admin');
+      window.history.pushState(null, '', '#admin');
     }
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
   };
@@ -90,11 +110,11 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
   };
 
-  const handleSecretLogoClick = () => {
+  const handleSecretLogoClick = (scrollToTopOnFirstClick = true) => {
     const result = registerMultiClick(clickTimestampsRef.current, Date.now(), 4, 2400);
     clickTimestampsRef.current = result.timestamps;
 
-    if (hintTimerRef.current) {
+    if (hintTimerRef.current !== null) {
       window.clearTimeout(hintTimerRef.current);
       hintTimerRef.current = null;
     }
@@ -108,17 +128,21 @@ export default function App() {
       setClickHint(result.remaining);
       hintTimerRef.current = window.setTimeout(() => {
         setClickHint(null);
+        hintTimerRef.current = null;
       }, 1900);
     } else {
       setClickHint(null);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (scrollToTopOnFirstClick) {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
     }
   };
 
   const handleRequestService = (serviceTitle: string) => {
-    setPreselectedContactService(serviceTitle);
-    setSelectedService(null);
-    setSelectedProject(null);
+    preselectTokenRef.current += 1;
+    setPreselectRequest({ service: serviceTitle, token: preselectTokenRef.current });
+    setSelectedServiceId(null);
+    setSelectedProjectId(null);
     const contactEl = document.getElementById('contact');
     if (contactEl) {
       contactEl.scrollIntoView({ behavior: 'smooth' });
@@ -158,7 +182,7 @@ export default function App() {
           <ServicesSection
             key={page.id}
             data={config.servicesSection}
-            onSelectService={setSelectedService}
+            onSelectService={(service) => setSelectedServiceId(service.id)}
           />
         );
       case 'portfolio':
@@ -166,7 +190,7 @@ export default function App() {
           <PortfolioSection
             key={page.id}
             data={config.portfolioSection}
-            onSelectProject={setSelectedProject}
+            onSelectProject={(project) => setSelectedProjectId(project.id)}
           />
         );
       case 'why-us':
@@ -181,7 +205,7 @@ export default function App() {
             key={page.id}
             data={config.contactSection}
             services={config.servicesSection.items}
-            preselectedService={preselectedContactService}
+            preselectRequest={preselectRequest}
             onInquirySubmitted={(record) => setInquiries((prev) => [record, ...prev])}
           />
         );
@@ -194,13 +218,21 @@ export default function App() {
     return (
       <>
         <LogoFilterDefs />
-        <AdminPage
-          config={config}
-          inquiries={inquiries}
-          onChangeConfig={setConfig}
-          onChangeInquiries={setInquiries}
-          onExit={closeAdmin}
-        />
+        <Suspense
+          fallback={
+            <div className="flex min-h-screen items-center justify-center bg-pure-black text-sm font-medium text-emerald-light">
+              Loading Admin Studio…
+            </div>
+          }
+        >
+          <AdminPage
+            config={config}
+            inquiries={inquiries}
+            onChangeConfig={setConfig}
+            onChangeInquiries={setInquiries}
+            onExit={closeAdmin}
+          />
+        </Suspense>
       </>
     );
   }
@@ -214,7 +246,7 @@ export default function App() {
         ctaLabel={config.brand.navCtaLabel}
         navPages={navPages}
         hasContactPage={hasContactPage}
-        onLogoClick={handleSecretLogoClick}
+        onLogoClick={() => handleSecretLogoClick(true)}
       />
 
       <main>
@@ -238,8 +270,10 @@ export default function App() {
           contact={config.contactSection}
           services={config.servicesSection.items}
           navPages={navPages}
+          hasContactPage={hasContactPage}
           onSelectServiceForContact={handleRequestService}
-          onLogoClick={handleSecretLogoClick}
+          onOpenServiceDetail={(service) => setSelectedServiceId(service.id)}
+          onLogoClick={() => handleSecretLogoClick(false)}
         />
       )}
 
@@ -256,7 +290,7 @@ export default function App() {
       {/* Service Detail Modal */}
       <DetailModal
         open={Boolean(selectedService)}
-        onClose={() => setSelectedService(null)}
+        onClose={() => setSelectedServiceId(null)}
         eyebrow={selectedService ? `Service ${selectedService.index} · ${selectedService.timeline}` : ''}
         title={selectedService?.title ?? ''}
       >
@@ -271,8 +305,8 @@ export default function App() {
                 Key Deliverables
               </p>
               <ul className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                {selectedService.deliverables.filter(Boolean).map((item) => (
-                  <li key={item} className="flex items-start gap-2.5 text-sm text-white/80">
+                {selectedService.deliverables.filter(Boolean).map((item, idx) => (
+                  <li key={`${item}-${idx}`} className="flex items-start gap-2.5 text-sm text-white/80">
                     <CheckCircle2
                       className="mt-0.5 h-4 w-4 shrink-0 text-emerald-brand"
                       aria-hidden="true"
@@ -290,14 +324,16 @@ export default function App() {
                   {selectedService.outcome}
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => handleRequestService(selectedService.title)}
-                className="btn-emerald-primary inline-flex min-h-[46px] items-center justify-center gap-2 whitespace-nowrap rounded-sm px-6 py-2.5 text-sm font-semibold"
-              >
-                Start This Project
-                <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-              </button>
+              {hasContactPage && (
+                <button
+                  type="button"
+                  onClick={() => handleRequestService(selectedService.title)}
+                  className="btn-emerald-primary inline-flex min-h-[46px] items-center justify-center gap-2 whitespace-nowrap rounded-sm px-6 py-2.5 text-sm font-semibold"
+                >
+                  Start This Project
+                  <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                </button>
+              )}
             </div>
           </div>
         )}
@@ -306,7 +342,7 @@ export default function App() {
       {/* Portfolio Case Study Modal */}
       <DetailModal
         open={Boolean(selectedProject)}
-        onClose={() => setSelectedProject(null)}
+        onClose={() => setSelectedProjectId(null)}
         eyebrow={
           selectedProject
             ? `${selectedProject.category} · ${selectedProject.client} · ${selectedProject.year}`
@@ -324,8 +360,8 @@ export default function App() {
             </div>
 
             <div className="grid grid-cols-3 gap-4 border-y border-white/10 py-5">
-              {selectedProject.metrics.map((metric) => (
-                <div key={metric.label}>
+              {selectedProject.metrics.map((metric, idx) => (
+                <div key={`${metric.label}-${idx}`}>
                   <p className="font-display text-xl font-semibold text-emerald-brand tabular-nums md:text-2xl">
                     {metric.value}
                   </p>
@@ -353,16 +389,18 @@ export default function App() {
               <p className="text-xs text-white/55">
                 {selectedProject.deliverables.join(' · ')}
               </p>
-              <button
-                type="button"
-                onClick={() =>
-                  handleRequestService(config.servicesSection.items[0]?.title ?? 'Web Engineering & Platforms')
-                }
-                className="btn-emerald-primary inline-flex min-h-[46px] shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-sm px-6 py-2.5 text-sm font-semibold"
-              >
-                Build Something Similar
-                <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-              </button>
+              {hasContactPage && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    handleRequestService(config.servicesSection.items[0]?.title ?? 'Web Engineering & Platforms')
+                  }
+                  className="btn-emerald-primary inline-flex min-h-[46px] shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-sm px-6 py-2.5 text-sm font-semibold"
+                >
+                  Build Something Similar
+                  <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                </button>
+              )}
             </div>
           </div>
         )}

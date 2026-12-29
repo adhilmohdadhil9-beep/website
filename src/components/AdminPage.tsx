@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ArrowDown,
   ArrowLeft,
@@ -116,13 +116,26 @@ export function AdminPage({
   const [confirmReset, setConfirmReset] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const statusTimerRef = useRef<number | null>(null);
 
   const unreadCount = inquiries.filter((i) => !i.read).length;
 
+  useEffect(() => {
+    return () => {
+      if (statusTimerRef.current !== null) {
+        window.clearTimeout(statusTimerRef.current);
+      }
+    };
+  }, []);
+
   const flashStatus = (msg: string) => {
     setStatusMessage(msg);
-    window.setTimeout(() => {
+    if (statusTimerRef.current !== null) {
+      window.clearTimeout(statusTimerRef.current);
+    }
+    statusTimerRef.current = window.setTimeout(() => {
       setStatusMessage((curr) => (curr === msg ? null : curr));
+      statusTimerRef.current = null;
     }, 3000);
   };
 
@@ -215,7 +228,7 @@ export function AdminPage({
             >
               {sidebarOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </button>
-            <Logo size="sm" logoUrl={config.brand.logoUrl} />
+            <Logo size="sm" logoUrl={config.brand.logoUrl} name={config.brand.name} />
             <span className="hidden h-5 w-px bg-white/15 sm:inline-block" aria-hidden="true" />
             <span className="hidden font-display text-xs font-semibold tracking-[0.14em] text-emerald-brand sm:inline">
               ADMIN STUDIO
@@ -243,6 +256,15 @@ export function AdminPage({
       </header>
 
       <div className="mx-auto flex max-w-[1440px]">
+        {/* Mobile Sidebar Backdrop */}
+        {sidebarOpen && (
+          <div
+            aria-hidden="true"
+            onClick={() => setSidebarOpen(false)}
+            className="fixed inset-0 top-16 z-20 bg-pure-black/70 backdrop-blur-[2px] lg:hidden"
+          />
+        )}
+
         {/* Sidebar */}
         <aside
           className={`fixed inset-y-16 left-0 z-30 w-72 shrink-0 overflow-y-auto border-r border-white/10 bg-obsidian px-4 py-5 transition-transform duration-200 lg:sticky lg:top-16 lg:h-[calc(100vh-4rem)] lg:translate-x-0 ${

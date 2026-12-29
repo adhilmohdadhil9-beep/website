@@ -34,7 +34,11 @@ export function filterProjectsByCategory(
   return projects.filter((project) => project.category === category);
 }
 
-export function validateContactForm(values: ContactFormValues): ValidationResult {
+export function validateContactForm(
+  values: ContactFormValues,
+  options: { requireService?: boolean } = {}
+): ValidationResult {
+  const { requireService = true } = options;
   const errors: ContactFormErrors = {};
 
   const trimmedName = values.name.trim();
@@ -57,7 +61,7 @@ export function validateContactForm(values: ContactFormValues): ValidationResult
     }
   }
 
-  if (!values.service.trim()) {
+  if (requireService && !values.service.trim()) {
     errors.service = 'Please select a service you are interested in.';
   }
 
@@ -73,14 +77,16 @@ export function validateContactForm(values: ContactFormValues): ValidationResult
 }
 
 export function easeOutCubic(progress: number): number {
+  if (!Number.isFinite(progress)) return 0;
   const clamped = Math.max(0, Math.min(1, progress));
   return 1 - Math.pow(1 - clamped, 3);
 }
 
 export function formatCounterValue(target: number, progress: number, suffix: string): string {
+  const safeTarget = Number.isFinite(target) ? target : 0;
   const eased = easeOutCubic(progress);
-  const current = target * eased;
-  const isDecimal = !Number.isInteger(target);
+  const current = safeTarget * eased;
+  const isDecimal = !Number.isInteger(safeTarget);
   const formatted = isDecimal
     ? current.toFixed(1)
     : Math.round(current).toLocaleString('en-US');

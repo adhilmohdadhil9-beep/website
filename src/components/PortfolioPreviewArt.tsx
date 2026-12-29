@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import type { ProjectPreviewVariant } from '../data/siteData';
 
 interface PortfolioPreviewArtProps {
@@ -11,6 +12,8 @@ interface PortfolioPreviewArtProps {
  * with zero external image dependencies.
  */
 export function PortfolioPreviewArt({ variant, title }: PortfolioPreviewArtProps) {
+  const chartGradId = useId();
+
   if (variant === 'fintech-dashboard') {
     return (
       <div
@@ -41,14 +44,14 @@ export function PortfolioPreviewArt({ variant, title }: PortfolioPreviewArtProps
           </div>
           <svg viewBox="0 0 280 76" className="w-full" aria-hidden="true">
             <defs>
-              <linearGradient id="kestrelFill" x1="0" y1="0" x2="0" y2="1">
+              <linearGradient id={chartGradId} x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" stopColor="#05C18B" stopOpacity="0.45" />
                 <stop offset="100%" stopColor="#05C18B" stopOpacity="0" />
               </linearGradient>
             </defs>
             <path
               d="M0,62 L38,54 L76,58 L114,38 L152,42 L190,22 L228,26 L280,10 L280,76 L0,76 Z"
-              fill="url(#kestrelFill)"
+              fill={`url(#${chartGradId})`}
             />
             <path
               d="M0,62 L38,54 L76,58 L114,38 L152,42 L190,22 L228,26 L280,10"

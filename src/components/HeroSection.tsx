@@ -10,8 +10,8 @@ interface HeroSectionProps {
 
 export function HeroSection({
   data,
-  primaryHref = '#contact',
-  secondaryHref = '#services',
+  primaryHref,
+  secondaryHref,
 }: HeroSectionProps) {
   return (
     <section
@@ -58,7 +58,7 @@ export function HeroSection({
           </p>
 
           <div className="mt-10 flex flex-col gap-4 sm:flex-row sm:items-center">
-            {data.primaryCta && (
+            {data.primaryCta && primaryHref && (
               <a
                 href={primaryHref}
                 className="btn-emerald-primary inline-flex min-h-[52px] items-center justify-center gap-2 whitespace-nowrap rounded-sm px-8 py-3.5 text-sm font-semibold tracking-wide"
@@ -67,7 +67,7 @@ export function HeroSection({
                 <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
               </a>
             )}
-            {data.secondaryCta && (
+            {data.secondaryCta && secondaryHref && (
               <a
                 href={secondaryHref}
                 className="group inline-flex min-h-[52px] items-center justify-center gap-2 whitespace-nowrap rounded-sm border border-white/18 bg-obsidian/65 px-7 py-3.5 text-sm font-medium text-white backdrop-blur-sm transition-all duration-200 hover:border-emerald-brand/60 hover:bg-emerald-deep/30 hover:text-emerald-light"
@@ -82,7 +82,17 @@ export function HeroSection({
           </div>
 
           {data.stats.length > 0 && (
-            <div className="mt-14 grid max-w-xl grid-cols-3 gap-6 border-t border-white/10 pt-7">
+            <div
+              className={`mt-14 grid max-w-xl gap-6 border-t border-white/10 pt-7 ${
+                data.stats.length === 1
+                  ? 'grid-cols-1'
+                  : data.stats.length === 2
+                    ? 'grid-cols-2'
+                    : data.stats.length === 4
+                      ? 'grid-cols-2 sm:grid-cols-4'
+                      : 'grid-cols-2 sm:grid-cols-3'
+              }`}
+            >
               {data.stats.map((stat) => (
                 <div key={stat.id}>
                   <p className="font-display text-2xl font-semibold text-white tabular-nums md:text-3xl">

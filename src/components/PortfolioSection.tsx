@@ -82,6 +82,25 @@ export function PortfolioSection({ data, onSelectProject }: PortfolioSectionProp
           </span>
         </div>
 
+        {filteredProjects.length === 0 ? (
+          <div className="mt-10 rounded-sm border border-dashed border-white/15 bg-pure-black/50 px-6 py-14 text-center">
+            <p className="font-display text-lg font-semibold text-white">
+              No projects in {activeCategory} yet
+            </p>
+            <p className="mt-2 text-sm text-white/60">
+              Choose another category or view all published work.
+            </p>
+            {activeCategory !== 'All' && (
+              <button
+                type="button"
+                onClick={() => setActiveCategory('All')}
+                className="mt-6 inline-flex min-h-[42px] items-center justify-center rounded-sm border border-emerald-brand/45 px-5 py-2 text-sm font-medium text-emerald-light transition-colors hover:bg-emerald-brand hover:text-pure-black"
+              >
+                Show All Projects
+              </button>
+            )}
+          </div>
+        ) : (
         <div
           className="mt-10 grid grid-cols-1 gap-7 md:grid-cols-2 lg:grid-cols-3"
           data-testid="portfolio-grid"
@@ -140,6 +159,7 @@ export function PortfolioSection({ data, onSelectProject }: PortfolioSectionProp
             </article>
           ))}
         </div>
+        )}
       </div>
 
       <div
